@@ -1,0 +1,253 @@
+:root {
+    --day: linear-gradient(180deg, #4facfe 0%, #00f2fe 100%);
+    --night: linear-gradient(180deg, #020111 0%, #191621 100%);
+    --storm: linear-gradient(180deg, #232526 0%, #414345 100%);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+
+body {
+    height: 100vh; overflow: hidden;
+    background: var(--day);
+    display: flex; justify-content: center; align-items: center;
+    color: white; transition: background 2s ease;
+}
+
+canvas { position: absolute; top: 0; left: 0; pointer-events: none; z-index: 1; }
+
+/* --- LARGE SUN --- */
+#sun {
+    position: absolute; top: 5%; right: 5%;
+    width: 180px; height: 180px;
+    background: #fff; border-radius: 50%;
+    box-shadow: 0 0 60px 30px #fff, 0 0 140px 70px #ffcc00, 0 0 400px 150px rgba(255, 204, 0, 0.3);
+    opacity: 0; transition: opacity 2s;
+    animation: pulse 10s infinite ease-in-out;
+}
+
+/* --- LARGE MOON --- */
+/* --- THE LUNAR SURFACE (ULTRA-REALISTIC) --- */
+/* --- THE HYPER-REALISTIC LUNAR SPHERE --- */
+#moon {
+    position: absolute;
+    top: 5%;
+    right: 8%;
+    width: 220px;
+    height: 220px;
+    border-radius: 50%;
+    
+    /* Layers (Bottom to Top):
+       1. Global spherical shading
+       2. Large Maria (The dark basaltic plains)
+       3. Secondary smaller Maria 
+       4. Tycho Ray System (The bright impact "splashes")
+       5. Individual sharp craters with sun-lit rims
+    */
+    background: 
+        /* 1. Tycho Ray System (The huge white splashes at the bottom) */
+        radial-gradient(circle at 70% 85%, rgba(255,255,255,0.3) 0%, transparent 40%),
+        radial-gradient(ellipse at 70% 85%, rgba(255,255,255,0.2) 0%, transparent 60%),
+        
+        /* 2. Copernicus Crater (Sharp impact at top-left) */
+        radial-gradient(circle at 35% 38%, #fff 0.2%, #444 1.2%, #777 2.5%, transparent 4%),
+        
+        /* 3. Tycho Crater Core (Bright white dot) */
+        radial-gradient(circle at 70% 85%, #fff 0.5%, #999 2%, transparent 3.5%),
+        
+        /* 4. The Maria (The 'Man in the Moon' Scars) */
+        radial-gradient(ellipse at 30% 35%, rgba(40,40,40,0.5) 0%, rgba(60,60,60,0.3) 25%, transparent 50%), /* Mare Imbrium */
+        radial-gradient(ellipse at 65% 40%, rgba(35,35,35,0.4) 0%, rgba(55,55,55,0.25) 20%, transparent 45%), /* Mare Serenitatis */
+        radial-gradient(ellipse at 75% 60%, rgba(30,30,30,0.45) 0%, transparent 35%), /* Mare Tranquillitatis */
+        radial-gradient(ellipse at 30% 65%, rgba(40,40,40,0.4) 0%, transparent 35%), /* Oceanus Procellarum */
+        
+        /* 5. Surface Micro-Texture (Noise) */
+        radial-gradient(circle at 50% 50%, rgba(0,0,0,0.05) 0%, transparent 1%),
+        
+        /* 6. Global Base & 3D Lighting */
+        radial-gradient(circle at 35% 35%, #fefefe 0%, #d8d8d8 35%, #999 75%, #555 100%);
+
+    box-shadow: 
+        /* Lunar Glow/Aura */
+        0 0 80px rgba(255, 255, 255, 0.1),
+        /* The Terminator (Deep Shadow for 3D depth) */
+        inset -35px -35px 70px rgba(0,0,0,0.7),
+        /* The Limb (Bright edge catching the sun) */
+        inset 12px 12px 40px rgba(255,255,255,0.35);
+
+    opacity: 0;
+    transition: opacity 2s ease-in-out;
+    animation: moonDrift 25s infinite ease-in-out;
+}
+
+@keyframes moonDrift {
+    0%, 100% { transform: translate(0, 0) rotate(0deg); }
+    50% { transform: translate(-10px, -15px) rotate(1.5deg); }
+}
+
+@keyframes moonOrbit {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(-10px) rotate(1deg); }
+}
+
+/* --- WISPY CLOUDS --- */
+/* --- ULTRA-REALISTIC VOLUMETRIC CLOUDS --- */
+.cloud {
+    position: absolute;
+    width: 500px;
+    height: 180px;
+    /* Layering 3 gradients to create a "thick" center and wispy edges */
+    background: 
+        radial-gradient(circle at 50% 50%, rgba(255,255,255,0.9) 0%, transparent 60%),
+        radial-gradient(circle at 30% 40%, rgba(255,255,255,0.8) 0%, transparent 50%),
+        radial-gradient(circle at 70% 50%, rgba(255,255,255,0.7) 0%, transparent 50%);
+    
+    /* Variable blur creates the "vapor" look */
+    filter: blur(45px); 
+    border-radius: 50%;
+    
+    /* Increased visibility */
+    opacity: 0; 
+    transition: opacity 2s ease-in-out, background 2s ease;
+    z-index: 2;
+    
+    /* Subtle internal shadow for "puffy" depth */
+    box-shadow: inset 10px -10px 40px rgba(255,255,255,0.5);
+}
+
+/* Adding "Puff" layers to the clouds using pseudo-elements */
+.cloud::before, .cloud::after {
+    content: '';
+    position: absolute;
+    background: inherit;
+    border-radius: 50%;
+    filter: blur(10px);
+}
+
+/* Small puff on the top-left */
+.cloud::before {
+    width: 200px;
+    height: 200px;
+    top: -60px;
+    left: 50px;
+}
+
+/* Medium puff on the right */
+.cloud::after {
+    width: 250px;
+    height: 250px;
+    top: -40px;
+    right: 40px;
+}
+
+/* Different speeds for different altitudes */
+.c1 { 
+    top: 15%; 
+    animation: drift 120s linear infinite; 
+    transform: scale(1.2); /* Make one layer larger */
+}
+
+.c2 { 
+    top: 35%; 
+    animation: drift 160s linear infinite reverse; 
+    opacity: 0.6; /* Slight transparency for background layers */
+}
+
+/* If you add a third cloud in HTML */
+.c3 {
+    top: 55%;
+    animation: drift 140s linear infinite;
+    transform: scale(0.8);
+}
+
+/* Smooth drifting animation */
+@keyframes drift {
+    from { left: -600px; }
+    to { left: 110vw; }
+}
+
+/* --- UI CONTAINER --- */
+:root {
+    --day: radial-gradient(circle at 85% 15%, #4facfe 0%, #00f2fe 100%);
+    --night: linear-gradient(180deg, #020111 0%, #191621 100%);
+    --storm: linear-gradient(180deg, #1e272e 0%, #000 100%);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+
+body {
+    height: 100vh; width: 100vw; overflow: hidden;
+    background: var(--day); display: flex; 
+    justify-content: center; align-items: center;
+    color: white; transition: background 2s ease;
+}
+
+canvas { position: absolute; top: 0; left: 0; pointer-events: none; z-index: 1; }
+
+/* --- CLEAN GLASS CONTAINER --- */
+.container {
+    position: relative; z-index: 10;
+    width: 90%; max-width: 420px; 
+    padding: 3rem 2.5rem; /* Increased padding for breathing room */
+    background: rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(25px); 
+    border-radius: 40px; 
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    box-shadow: 0 25px 50px rgba(0,0,0,0.2);
+    text-align: center;
+    transition: transform 0.4s ease;
+}
+
+.container:hover { transform: translateY(-5px); }
+
+/* --- CLEAN SEARCH BOX --- */
+.searchBox { 
+    display: flex; 
+    gap: 15px; /* Significant distance between box and button */
+    margin-bottom: 35px; 
+}
+
+.searchBox input { 
+    flex: 1; 
+    padding: 14px 20px; 
+    border-radius: 15px; 
+    border: none; 
+    outline: none; 
+    background: rgba(255, 255, 255, 0.9);
+    font-size: 1rem;
+    box-shadow: inset 0 2px 5px rgba(0,0,0,0.05);
+}
+
+.searchBox button { 
+    padding: 14px 25px; 
+    border-radius: 15px; 
+    border: none; 
+    background: #0077ff; 
+    color: #fff; 
+    font-weight: 600;
+    cursor: pointer; 
+    transition: all 0.3s ease;
+}
+
+.searchBox button:hover {
+    background: #0056b3;
+    transform: scale(1.05);
+}
+
+/* --- TEXT STYLING --- */
+#city { font-weight: 400; letter-spacing: 1px; margin-bottom: 5px; }
+#temp { font-size: 5.5rem; font-weight: 200; margin: 10px 0; }
+#condition { opacity: 0.8; text-transform: uppercase; font-size: 0.9rem; letter-spacing: 2px; }
+
+.details { display: flex; justify-content: space-around; margin-top: 40px; }
+.col p { font-size: 0.75rem; opacity: 0.7; margin-bottom: 5px; text-transform: uppercase; }
+
+/* --- WEATHER TEXT --- */
+#temp { font-size: 5.5rem; font-weight: 200; margin: 10px 0; }
+.details { display: flex; justify-content: space-around; margin-top: 25px; }
+
+/* --- ANIMATIONS --- */
+@keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-20px); } }
+@keyframes drift { from { left: -500px; } to { left: 100vw; } }
+@keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-10px); } 75% { transform: translateX(10px); } }
+.flash { position: absolute; width: 100%; height: 100%; background: white; opacity: 0; z-index: 100; pointer-events: none; }
