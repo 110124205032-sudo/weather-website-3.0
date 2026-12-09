@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Atmospheric Weather Pro</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="theme-day">
+    <!-- Atmospheric Overlays -->
+    <div class="flash" id="flash"></div>
+    <div class="frost-overlay" id="frostOverlay"></div>
+    <canvas id="weatherCanvas"></canvas>
+
+    <!-- Realistic Sun System -->
+    <div id="sun-group" aria-hidden="true">
+        <div id="sun-corona"></div>
+        <div id="sun-rays">
+            <div class="ray"></div>
+            <div class="ray"></div>
+            <div class="ray"></div>
+            <div class="ray"></div>
+            <div class="ray"></div>
+            <div class="ray"></div>
+            <div class="ray"></div>
+            <div class="ray"></div>
+        </div>
+        <div id="sun"></div>
+        <div id="lens-flare"></div>
+    </div>
+
+    <!-- Hyper-Realistic Moon System -->
+    <div id="moon-group" aria-hidden="true">
+        <div id="moon-halo"></div>
+        <div id="moon">
+            <canvas id="moonCanvas" width="440" height="440"></canvas>
+        </div>
+    </div>
+
+    <!-- Volumetric Clouds -->
+    <div class="cloud-container" aria-hidden="true">
+        <div class="cloud c1"></div>
+        <div class="cloud c2"></div>
+        <div class="cloud c3"></div>
+    </div>
+
+    <!-- Main Modern Weather App -->
+    <main class="app-wrapper">
+        <header class="top-bar">
+            <div class="searchBox" id="searchBox">
+                <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input id="cityInput" placeholder="Search any city..." type="text" autocomplete="off">
+                <button id="geoBtn" class="icon-btn" title="Use Current Location" aria-label="Use Current Location">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 22s-8-4.5-8-11.8A8 8 0 0 1 12 2a8 8 0 0 1 8 8.2c0 7.3-8 11.8-8 11.8z"></path>
+                        <circle cx="12" cy="10" r="3"></circle>
+                    </svg>
+                </button>
+                <button id="searchBtn" class="primary-btn">Search</button>
+            </div>
+            <button id="unitToggle" class="unit-toggle" title="Switch °C / °F">°C</button>
+        </header>
+
+        <!-- Hero Card -->
+        <section class="glass-card hero-card">
+            <div class="hero-top">
+                <div>
+                    <div class="location-row">
+                        <h2 id="city">--</h2>
+                        <span id="countryBadge" class="badge">--</span>
+                    </div>
+                    <p id="localTime" class="sub-text">Detecting atmosphere...</p>
+                </div>
+                <div id="weatherBadge" class="weather-pill">Live</div>
+            </div>
+
+            <div class="hero-main">
+                <h1 id="temp">--°</h1>
+                <div class="hero-meta">
+                    <p id="condition">Loading...</p>
+                    <p id="conditionDesc" class="sub-text">--</p>
+                    <p id="feelsLike" class="feels-like">Feels like --°</p>
+                </div>
+            </div>
+
+            <!-- Hourly Forecast Strip with Sparkline -->
+            <div class="hourly-section">
+                <svg class="hourly-sparkline" id="hourlySparkline" viewBox="0 0 500 46" preserveAspectRatio="none" aria-hidden="true"></svg>
+                <div class="hourly-strip" id="hourlyList">
+                    <div class="hourly-empty">Loading forecast...</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Bento Details Grid -->
+        <section class="bento-grid">
+            <!-- Core Metrics -->
+            <div class="glass-card metrics-card">
+                <div class="card-title">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M2 12h20"/></svg>
+                    <span>Atmosphere</span>
+                </div>
+                <div class="metrics-grid">
+                    <div class="metric-item">
+                        <span class="metric-label">Humidity</span>
+                        <strong id="humidity" class="metric-value">--%</strong>
+                    </div>
+                    <div class="metric-item">
+                        <span class="metric-label">Wind</span>
+                        <strong id="wind" class="metric-value">-- km/h</strong>
+                    </div>
+                    <div class="metric-item">
+                        <span class="metric-label">Pressure</span>
+                        <strong id="pressure" class="metric-value">-- hPa</strong>
+                    </div>
+                    <div class="metric-item">
+                        <span class="metric-label">Visibility</span>
+                        <strong id="visibility" class="metric-value">-- km</strong>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Air Quality Index (AQI) Card -->
+            <div class="glass-card aqi-card">
+                <div class="card-header-row">
+                    <div class="card-title">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/></svg>
+                        <span>Air Quality Index</span>
+                    </div>
+                    <span id="aqiBadge" class="aqi-status">--</span>
+                </div>
+
+                <div class="aqi-main">
+                    <span id="aqiValue" class="aqi-number">--</span>
+                    <span id="aqiAdvice" class="aqi-advice">Fetching air data...</span>
+                </div>
+
+                <div class="aqi-bar-wrap">
+                    <div class="aqi-bar">
+                        <div id="aqiMarker" class="aqi-marker"></div>
+                    </div>
+                </div>
+
+                <div class="pollutants-row">
+                    <div class="pollutant-chip"><span>PM2.5</span><strong id="pm25">--</strong></div>
+                    <div class="pollutant-chip"><span>PM10</span><strong id="pm10">--</strong></div>
+                    <div class="pollutant-chip"><span>O₃</span><strong id="o3">--</strong></div>
+                    <div class="pollutant-chip"><span>NO₂</span><strong id="no2">--</strong></div>
+                </div>
+            </div>
+
+            <!-- Sun & Moon Astronomy Card -->
+            <div class="glass-card astro-card">
+                <div class="card-title">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+                    <span>Sun &amp; Moon</span>
+                </div>
+
+                <div class="astro-content">
+                    <!-- Sun Arc SVG -->
+                    <div class="sun-arc-box">
+                        <svg class="sun-arc-svg" viewBox="0 0 200 105">
+                            <defs>
+                                <linearGradient id="arcGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                                    <stop offset="0%" stop-color="rgba(255,200,90,0.3)" />
+                                    <stop offset="50%" stop-color="rgba(255,230,130,0.9)" />
+                                    <stop offset="100%" stop-color="rgba(255,140,80,0.3)" />
+                                </linearGradient>
+                            </defs>
+                            <line x1="12" y1="90" x2="188" y2="90" stroke="rgba(255,255,255,0.18)" stroke-width="1" />
+                            <path d="M 20 90 A 80 75 0 0 1 180 90" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="2" stroke-dasharray="4 4" />
+                            <path d="M 20 90 A 80 75 0 0 1 180 90" fill="none" stroke="url(#arcGrad)" stroke-width="2.5" stroke-linecap="round" />
+                            <circle id="sunArcDot" cx="100" cy="15" r="6" fill="#ffd86b" filter="drop-shadow(0 0 6px #ffbe3b)" />
+                        </svg>
+                        <div class="sun-times">
+                            <div><span>Sunrise</span><strong id="sunrise">--:--</strong></div>
+                            <div><span>Sunset</span><strong id="sunset">--:--</strong></div>
+                        </div>
+                    </div>
+
+                    <!-- Moon Phase Info -->
+                    <div class="moon-phase-box">
+                        <div class="mini-moon" id="miniMoon">
+                            <div class="mini-moon-shadow" id="miniMoonShadow"></div>
+                        </div>
+                        <div class="moon-meta">
+                            <span class="metric-label">Moon Phase</span>
+                            <strong id="moonPhaseName">--</strong>
+                            <span id="moonIllum" class="sub-text">--% illuminated</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Atmosphere Preview / Intensity Switcher -->
+        <nav class="sim-dock" aria-label="Atmosphere Preview">
+            <span class="sim-label">Atmosphere</span>
+            <div class="sim-pills">
+                <button class="sim-pill active" data-mode="live">Live</button>
+                <button class="sim-pill" data-mode="sun">Sun</button>
+                <button class="sim-pill" data-mode="golden">Golden Hour</button>
+                <button class="sim-pill" data-mode="moon">Moon</button>
+                <button class="sim-pill" data-mode="rain-low">Rain (Low)</button>
+                <button class="sim-pill" data-mode="rain-high">Rain (High)</button>
+                <button class="sim-pill" data-mode="snow-low">Snow (Low)</button>
+                <button class="sim-pill" data-mode="snow-high">Snow (High)</button>
+                <button class="sim-pill" data-mode="storm">Storm</button>
+            </div>
+        </nav>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>
