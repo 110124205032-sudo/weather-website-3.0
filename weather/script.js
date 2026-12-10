@@ -380,11 +380,13 @@ function setAtmosphereMode(mode, badgeLabel) {
     const sunGroup = document.getElementById("sun-group");
     const moonGroup = document.getElementById("moon-group");
     const frost = document.getElementById("frostOverlay");
+    const flash = document.getElementById("flash");
     const clouds = document.querySelectorAll(".cloud");
 
     sunGroup.classList.remove("visible");
     moonGroup.classList.remove("visible");
     frost.style.opacity = "0";
+    flash.style.opacity = "0";
     clouds.forEach((c) => {
         c.style.opacity = "0";
         c.classList.remove("dark", "night-cloud");
@@ -506,38 +508,74 @@ function createStars() {
 
 function createRain(intensity) {
     const isHigh = intensity === "high";
-    const count = isHigh ? 420 : 140;
+    const count = isHigh ? 380 : 140;
     const windAngle = isHigh ? 3.2 : 1.1;
 
     for (let i = 0; i < count; i++) {
         const depth = Math.random(); // 0 = far, 1 = near
+        const bucket = depth < 0.34 ? 0 : depth < 0.72 ? 1 : 2;
         particles.push({
             type: "rain",
             intensity,
+            bucket,
             x: Math.random() * (canvas.width + 200) - 100,
             y: Math.random() * canvas.height,
             len: (isHigh ? 18 : 12) + depth * (isHigh ? 24 : 12),
             speed: (isHigh ? 15 : 9) + depth * (isHigh ? 14 : 6),
-            vx: windAngle * (0.7 + depth * 0.6),
-            alpha: 0.2 + depth * (isHigh ? 0.55 : 0.32),
-            width: 0.7 + depth * (isHigh ? 1.3 : 0.6)
+            vx: windAngle * (0.7 + depth * 0.6)
         });
     }
 }
 
+// Pre-rendered offscreen snow sprites (avoids expensive per-frame ctx.filter / multi-path draws)
+const snowSprites = (() => {
+    const bokeh = document.createElement("canvas");
+    bokeh.width = 48;
+    bokeh.height = 48;
+    const bctx = bokeh.getContext("2d");
+    const bg = bctx.createRadialGradient(24, 24, 2, 24, 24, 22);
+    bg.addColorStop(0, "rgba(255, 255, 255, 0.9)");
+    bg.addColorStop(0.45, "rgba(255, 255, 255, 0.45)");
+    bg.addColorStop(1, "rgba(255, 255, 255, 0)");
+    bctx.fillStyle = bg;
+    bctx.fillRect(0, 0, 48, 48);
+
+    const crystal = document.createElement("canvas");
+    crystal.width = 48;
+    crystal.height = 48;
+    const cctx = crystal.getContext("2d");
+    cctx.translate(24, 24);
+    cctx.strokeStyle = "#ffffff";
+    cctx.lineWidth = 2;
+    cctx.lineCap = "round";
+    for (let arm = 0; arm < 6; arm++) {
+        cctx.rotate(Math.PI / 3);
+        cctx.beginPath();
+        cctx.moveTo(0, 0);
+        cctx.lineTo(0, -18);
+        cctx.moveTo(0, -10);
+        cctx.lineTo(5, -14);
+        cctx.moveTo(0, -10);
+        cctx.lineTo(-5, -14);
+        cctx.stroke();
+    }
+
+    return { bokeh, crystal };
+})();
+
 function createSnow(intensity) {
     const isHigh = intensity === "high";
-    const count = isHigh ? 280 : 95;
+    const count = isHigh ? 240 : 95;
 
     for (let i = 0; i < count; i++) {
         const depth = Math.random();
-        const isForegroundBokeh = isHigh && depth > 0.86;
+        const isForegroundBokeh = isHigh && depth > 0.85;
         const isCrystal = !isForegroundBokeh && depth > 0.48 && i % 2 === 0;
         particles.push({
             type: "snow",
             x: Math.random() * canvas.width,
             y: Math.random() * canvas.height,
-            r: isForegroundBokeh ? 5 + Math.random() * 4 : (isHigh ? 1.8 : 1.5) + depth * 3.2,
+            r: isForegroundBokeh ? 7 + Math.random() * 5 : (isHigh ? 1.8 : 1.5) + depth * 3.2,
             speed: (isHigh ? 1.8 : 0.7) + depth * (isHigh ? 3.2 : 1.3),
             wind: isHigh ? 1.2 + depth * 1.6 : 0.25,
             swayAmp: isHigh ? 1.1 : 0.65,
@@ -546,32 +584,10 @@ function createSnow(intensity) {
             rot: Math.random() * Math.PI,
             rotSpeed: (Math.random() - 0.5) * 0.025,
             crystal: isCrystal,
-            alpha: isForegroundBokeh ? 0.35 : 0.45 + depth * 0.5,
+            alpha: isForegroundBokeh ? 0.45 : 0.45 + depth * 0.5,
             blur: isForegroundBokeh
         });
     }
-}
-
-function drawCrystalSnowflake(x, y, radius, rotation, alpha) {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(rotation);
-    ctx.strokeStyle = `rgba(255, 255, 255, ${alpha})`;
-    ctx.lineWidth = Math.max(0.8, radius * 0.16);
-    ctx.lineCap = "round";
-
-    for (let arm = 0; arm < 6; arm++) {
-        ctx.rotate(Math.PI / 3);
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.lineTo(0, -radius);
-        ctx.moveTo(0, -radius * 0.55);
-        ctx.lineTo(radius * 0.28, -radius * 0.78);
-        ctx.moveTo(0, -radius * 0.55);
-        ctx.lineTo(-radius * 0.28, -radius * 0.78);
-        ctx.stroke();
-    }
-    ctx.restore();
 }
 
 function drawAurora(now) {
@@ -674,6 +690,8 @@ function animateCanvas() {
         });
     }
 
+    const rainBuckets = [[], [], []];
+
     for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
 
@@ -697,18 +715,12 @@ function animateCanvas() {
                 p.x = Math.random() * canvas.width;
             }
         } else if (p.type === "rain") {
-            ctx.strokeStyle = `rgba(205, 225, 255, ${p.alpha})`;
-            ctx.lineWidth = p.width;
-            ctx.beginPath();
-            ctx.moveTo(p.x, p.y);
-            ctx.lineTo(p.x + p.vx * 1.4, p.y + p.len);
-            ctx.stroke();
-
+            rainBuckets[p.bucket].push(p);
             p.x += p.vx;
             p.y += p.speed;
 
             if (p.y > canvas.height - 6) {
-                if (Math.random() > (p.intensity === "high" ? 0.55 : 0.85)) {
+                if (splashes.length < 45 && Math.random() > (p.intensity === "high" ? 0.62 : 0.86)) {
                     splashes.push({
                         x: p.x,
                         y: canvas.height - 4 - Math.random() * 6,
@@ -721,17 +733,26 @@ function animateCanvas() {
                 p.x = Math.random() * (canvas.width + 200) - 100;
             }
         } else if (p.type === "snow") {
-            if (p.crystal) {
-                drawCrystalSnowflake(p.x, p.y, p.r * 1.45, p.rot, p.alpha);
+            if (p.blur) {
+                const size = p.r * 3.2;
+                ctx.globalAlpha = p.alpha;
+                ctx.drawImage(snowSprites.bokeh, p.x - size / 2, p.y - size / 2, size, size);
+                ctx.globalAlpha = 1;
+            } else if (p.crystal) {
+                const size = p.r * 3.6;
+                const cos = Math.cos(p.rot);
+                const sin = Math.sin(p.rot);
+                ctx.globalAlpha = p.alpha;
+                ctx.setTransform(cos, sin, -sin, cos, p.x, p.y);
+                ctx.drawImage(snowSprites.crystal, -size / 2, -size / 2, size, size);
+                ctx.setTransform(1, 0, 0, 1, 0, 0);
+                ctx.globalAlpha = 1;
                 p.rot += p.rotSpeed;
             } else {
-                ctx.save();
-                if (p.blur) ctx.filter = "blur(2.5px)";
                 ctx.fillStyle = `rgba(255, 255, 255, ${p.alpha})`;
                 ctx.beginPath();
                 ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
                 ctx.fill();
-                ctx.restore();
             }
 
             p.x += p.wind + Math.sin(now * p.swayFreq + p.phase) * p.swayAmp;
@@ -744,6 +765,26 @@ function animateCanvas() {
             if (p.x > canvas.width + 15) p.x = -15;
             if (p.x < -15) p.x = canvas.width + 15;
         }
+    }
+
+    // Batched Rain Rendering (3 draw calls total instead of ~400)
+    const rainStyles = [
+        { alpha: 0.24, width: 0.8 },
+        { alpha: 0.42, width: 1.2 },
+        { alpha: 0.65, width: 1.7 }
+    ];
+    for (let b = 0; b < 3; b++) {
+        const list = rainBuckets[b];
+        if (!list.length) continue;
+        ctx.strokeStyle = `rgba(205, 225, 255, ${rainStyles[b].alpha})`;
+        ctx.lineWidth = rainStyles[b].width;
+        ctx.beginPath();
+        for (let j = 0; j < list.length; j++) {
+            const p = list[j];
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(p.x + p.vx * 1.4, p.y + p.len);
+        }
+        ctx.stroke();
     }
 
     // Rain Splashes
@@ -777,21 +818,33 @@ function animateCanvas() {
         if (st.life <= 0) shootingStars.splice(i, 1);
     }
 
-    // Forked Lightning Bolts
+    // Forked Lightning Bolts (two-pass glow without expensive shadowBlur)
     for (let i = lightningBolts.length - 1; i >= 0; i--) {
         const bolt = lightningBolts[i];
-        ctx.save();
-        ctx.strokeStyle = `rgba(220, 240, 255, ${bolt.life})`;
-        ctx.shadowColor = "rgba(140, 200, 255, 0.95)";
-        ctx.shadowBlur = 18;
-        bolt.segments.forEach((seg) => {
+        ctx.lineCap = "round";
+
+        // Outer glow pass
+        ctx.strokeStyle = `rgba(140, 200, 255, ${bolt.life * 0.28})`;
+        for (let s = 0; s < bolt.segments.length; s++) {
+            const seg = bolt.segments[s];
+            ctx.lineWidth = seg.width * 4.2;
+            ctx.beginPath();
+            ctx.moveTo(seg.x1, seg.y1);
+            ctx.lineTo(seg.x2, seg.y2);
+            ctx.stroke();
+        }
+
+        // Crisp core pass
+        ctx.strokeStyle = `rgba(235, 245, 255, ${bolt.life})`;
+        for (let s = 0; s < bolt.segments.length; s++) {
+            const seg = bolt.segments[s];
             ctx.lineWidth = seg.width;
             ctx.beginPath();
             ctx.moveTo(seg.x1, seg.y1);
             ctx.lineTo(seg.x2, seg.y2);
             ctx.stroke();
-        });
-        ctx.restore();
+        }
+
         bolt.life -= 0.07;
         if (bolt.life <= 0) lightningBolts.splice(i, 1);
     }

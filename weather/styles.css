@@ -233,15 +233,17 @@ body.theme-golden #sun {
 
 .cloud {
     position: absolute;
+    left: 0;
     width: 520px;
     height: 170px;
     background:
         radial-gradient(circle at 50% 50%, rgba(255,255,255,0.88) 0%, transparent 62%),
         radial-gradient(circle at 30% 42%, rgba(255,255,255,0.78) 0%, transparent 52%),
         radial-gradient(circle at 70% 50%, rgba(255,255,255,0.68) 0%, transparent 52%);
-    filter: blur(38px);
+    filter: blur(36px);
     border-radius: 50%;
     opacity: 0;
+    will-change: transform;
     transition: opacity 1.8s ease, background 1.8s ease;
 }
 
@@ -250,7 +252,6 @@ body.theme-golden #sun {
     position: absolute;
     background: inherit;
     border-radius: 50%;
-    filter: blur(12px);
 }
 
 .cloud::before { width: 210px; height: 210px; top: -60px; left: 55px; }
@@ -269,9 +270,9 @@ body.theme-golden #sun {
         radial-gradient(circle at 30% 42%, rgba(120, 145, 185, 0.3) 0%, transparent 54%);
 }
 
-.c1 { top: 12%; animation: drift 115s linear infinite; transform: scale(1.15); }
-.c2 { top: 34%; animation: drift 155s linear infinite reverse; }
-.c3 { top: 58%; animation: drift 135s linear infinite; transform: scale(0.85); }
+.c1 { top: 12%; --cloud-scale: 1.15; animation: drift 115s linear infinite; }
+.c2 { top: 34%; --cloud-scale: 1; animation: drift 155s linear infinite reverse; }
+.c3 { top: 58%; --cloud-scale: 0.85; animation: drift 135s linear infinite; }
 
 /* --- MAIN APP LAYOUT --- */
 .app-wrapper {
@@ -789,8 +790,8 @@ body.theme-golden #sun {
 }
 
 @keyframes drift {
-    from { left: -600px; }
-    to { left: 110vw; }
+    from { transform: translate3d(-600px, 0, 0) scale(var(--cloud-scale, 1)); }
+    to { transform: translate3d(calc(100vw + 600px), 0, 0) scale(var(--cloud-scale, 1)); }
 }
 
 @keyframes shake {
